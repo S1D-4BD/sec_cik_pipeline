@@ -26,7 +26,7 @@ HEADERS = {
 BASE_URL = "https://www.sec.gov/cgi-bin/browse-edgar"
 PAGE_SIZE = 40
 DELAI_ENTRE_PAGES = 0.5
-MAX_RETRIES = 3
+MAX_RETRIES = 6
 RETRYABLE_STATUSES = (429, 500, 502, 503, 504)
 
 
