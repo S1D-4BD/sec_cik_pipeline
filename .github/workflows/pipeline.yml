@@ -1,5 +1,7 @@
 name: Pipeline SEC
 on:
+  schedule:
+    - cron: "17 12 * * *"
   workflow_dispatch:
     inputs:
       step_1_ciks:
@@ -102,7 +104,7 @@ jobs:
             echo "### Settings"
             echo "| option | value |"
             echo "|---|---|"
-            echo "| étapes | ${{ inputs.step_1_ciks && '1 ' || '' }}${{ inputs.step_2_filings && '2 ' || '' }}${{ inputs.step_3_documents && '3 ' || '' }}${{ inputs.step_4_offering && '4 ' || '' }}${{ inputs.step_5_lifecycle && '5 ' || '' }}${{ inputs.step_6_vaults && '6 ' || '' }}${{ inputs.step_7_export && '7' || '' }} |"
+            echo "| étapes | ${{ github.event_name == 'schedule' && '1 2 3 4 5 6 7 (cron quotidien)' || format('{0}{1}{2}{3}{4}{5}{6}', inputs.step_1_ciks && '1 ' || '', inputs.step_2_filings && '2 ' || '', inputs.step_3_documents && '3 ' || '', inputs.step_4_offering && '4 ' || '', inputs.step_5_lifecycle && '5 ' || '', inputs.step_6_vaults && '6 ' || '', inputs.step_7_export && '7' || '') }} |"
             echo "| --limit | ${LIMIT:-toutes} |"
             echo "| --only (LLC) | ${ONLY:-toutes} |"
             echo "| --only (vaults) | ${VAULTS_ONLY:-toutes} |"
@@ -110,31 +112,31 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: LLC list
-        if: inputs.step_1_ciks
+        if: github.event_name == 'schedule' || inputs.step_1_ciks
         run: python scrapers/sec_cik_scraper.py
 
       - name: EDGAR filings
-        if: inputs.step_2_filings
+        if: github.event_name == 'schedule' || inputs.step_2_filings
         run: python scrapers/sec_filings_index.py ${LIMIT:+--limit "$LIMIT"}
 
       - name: Download documents
-        if: inputs.step_3_documents
+        if: github.event_name == 'schedule' || inputs.step_3_documents
         run: python scrapers/sec_documents_downloader.py ${LIMIT:+--limit "$LIMIT"}
 
       - name: Offering extraction (Bedrock)
-        if: inputs.step_4_offering
+        if: github.event_name == 'schedule' || inputs.step_4_offering
         run: python pipeline/lib/offering_pipeline.py ${LIMIT:+--limit "$LIMIT"} ${ONLY:+--only "$ONLY"} $FORCE
 
       - name: Sale and liquidation
-        if: inputs.step_5_lifecycle
+        if: github.event_name == 'schedule' || inputs.step_5_lifecycle
         run: python pipeline/lib/lifecycle_pipeline.py ${LIMIT:+--limit "$LIMIT"} ${ONLY:+--only "$ONLY"}
 
       - name: Vault series and sales history
-        if: inputs.step_6_vaults
+        if: github.event_name == 'schedule' || inputs.step_6_vaults
         run: python pipeline/lib/vault_pipeline.py ${VAULTS_ONLY:+--only "$VAULTS_ONLY"}
 
       - name: Export Excel
-        if: inputs.step_7_export
+        if: github.event_name == 'schedule' || inputs.step_7_export
         run: python pipeline/lib/export_database_xlsx.py
 
       - name: Upload tables
