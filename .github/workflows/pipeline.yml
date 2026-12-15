@@ -55,7 +55,7 @@ concurrency:
 jobs:
   pipeline:
     runs-on: ubuntu-latest
-    timeout-minutes: 360          
+    timeout-minutes: 360
     env:
       AWS_REGION: us-east-2
       LIMIT: ${{ inputs.limit }}
@@ -87,12 +87,15 @@ jobs:
         env:
           VAR_BUCKET: ${{ vars.S3_BUCKET_NAME }}
           VAR_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+          # Inputs passed through env: empty on cron runs, but still valid bash
+          STEP2: ${{ inputs.step_2_filings }}
+          STEP3: ${{ inputs.step_3_documents }}
         run: |
           if [ -n "$LIMIT" ] && ! [[ "$LIMIT" =~ ^[0-9]+$ ]]; then
             echo "::error::limit has to be integer (received: « $LIMIT »)"
             exit 1
           fi
-          if [ -n "$ONLY" ] && { ${{ inputs.step_2_filings }} || ${{ inputs.step_3_documents }}; }; then
+          if [ -n "$ONLY" ] && { [ "$STEP2" = "true" ] || [ "$STEP3" = "true" ]; }; then
             echo "::warning::--only does not exist for steps 2 and 3: they process all LLCs (or --limit)"
           fi
           # Repository variables (Settings > Secrets and variables > Actions > Variables):
@@ -108,7 +111,7 @@ jobs:
             echo "| --limit | ${LIMIT:-toutes} |"
             echo "| --only (LLC) | ${ONLY:-toutes} |"
             echo "| --only (vaults) | ${VAULTS_ONLY:-toutes} |"
-            echo "| --force | ${{ inputs.force }} |"
+            echo "| --force | ${{ inputs.force || false }} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: LLC list
